@@ -1,41 +1,42 @@
-import random
+import random #Aletoriedad
 
 # Lista de caracteres especiales permitidos
 PERMITIDOS = "¿¡?=)(/*+-%&$#!."
 
-# 1. Excepción personalizada básica
+# Excepción personalizada básica
 class ContrasenaError(Exception):
     pass
 
-# 2. Clase Contraseña
+# Clase Contraseña
 class Contrasena:
-    def __init__(self, longitud):
+    def __init__(self, longitud): #Constructor
         self.longitud = longitud
-        self.valor = ""
+        self.valor = "" #Cadena vacia
 
     def generar(self):
-        # Validar longitud mínima
+        # Validar longitud mínima, si es menor a 8 lanza un mensaje
         if self.longitud < 8:
             raise ContrasenaError("La longitud debe ser de al menos 8 caracteres.")
-        
+    
+        #Conjunto de minusculas, mayusculas, numeros y especiales (que es la misma lista del inicio)
         mayusculas = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         minusculas = "abcdefghijklmnopqrstuvwxyz"
         numeros = "0123456789"
         especiales = PERMITIDOS
 
-        # Elegir obligatoriamente uno de cada tipo usando random.choice
+        #Elegir obligatoriamente uno de cada tipo usando random.choice
         c1 = random.choice(mayusculas)
         c2 = random.choice(minusculas)
         c3 = random.choice(numeros)
         c4 = random.choice(especiales)
         
-        # Guardarlos en una lista
+        #Guardarlos en una lista
         lista_pwd = [c1, c2, c3, c4]
-        
-        # Todos los caracteres disponibles para rellenar
+        #Crea todos sumando los cuatro grupos de caracteres. 
         todos = mayusculas + minusculas + numeros + especiales
+        #Con un bucle while, elige caracteres al azar y
+        #los agrega a lista_pwd solo si no están ya en la lista, hasta alcanzar self.longitud
         
-        # Rellenar el resto de la longitud sin repetir caracteres
         while len(lista_pwd) < self.longitud:
             caracter = random.choice(todos)
             if caracter not in lista_pwd:  # Evita que se repitan
@@ -44,12 +45,13 @@ class Contrasena:
         # Mezclar la lista para que no queden en orden predecible
         random.shuffle(lista_pwd)
         
-        # Unir todo para formar la contraseña en texto
-        self.valor = "".join(lista_pwd)
-        return self.valor
+        # Unir todo para formar la contraseña en texto 
+        self.valor = "".join(lista_pwd) #Convierte la lista en un solo string.
+        return self.valor #Retorna la cadena 
 
     def validar(self):
-        # Validaciones paso a paso con bucles sencillos
+        """Recorre cada carácter de self.valor con un bucle for y activa banderas(True) 
+        si encuentra mayúscula, minúscula, dígito o carácter de PERMITIDOS."""
         tiene_mayus = False
         tiene_minus = False
         tiene_num = False
@@ -64,16 +66,15 @@ class Contrasena:
                 tiene_num = True
             elif letra in PERMITIDOS:
                 tiene_esp = True
-                
-        # Comprobar si hay repetidos comparando la longitud con un conjunto (set)
+        """Revisa que no haya repetidos comparando len(self.valor) con len(set(self.valor)) (un set elimina duplicados"""    
         sin_repetir = len(self.valor) == len(set(self.valor))
-        
+        #Si falta algún tipo de carácter o hay repetidos, lanza ContrasenaError. Si todo está bien, devuelve True.
         if not (tiene_mayus and tiene_minus and tiene_num and tiene_esp and sin_repetir):
             raise ContrasenaError("La contraseña no cumple con los requisitos necesarios.")
         
         return True
 
-# 3. Clase Cofre
+#Clase Cofre
 class Cofre:
     def __init__(self, es_valida):
         if es_valida:
@@ -92,53 +93,56 @@ class Cofre:
             self.tipo = "Maldito"
             self.puntos = -20
 
-# 4. Clase JuegoCazador (Administra los puntos y las rondas)
+#Clase JuegoCazador (Administra los puntos y las rondas)
 class JuegoCazador:
     def __init__(self):
         self.puntaje_total = 0
 
-    def iniciar(self):
+    def iniciar(self): #Ejecuta un bucle infinito (while True) por rondas:
         print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
         print("      JUEGO: CAZADOR DE CONTRASEÑAS       ")
         print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
         
         while True:
+            #Pide al usuario si desea generar una contraseña y convierte la respuesta a minúsculas con .lower().
             opcion = input("\n¿Deseas generar una contraseña? (si/no): ").lower()
             
-            if opcion == 'si':
+            if opcion == 'no':
                 print(f"\n¡Juego terminado! Tu puntaje acumulado es: {self.puntaje_total} puntos.")
                 break
-            elif opcion != 'no':
-                print("Opción inválida. Escribe 's' para continuar o 'n' para salir.")
+            elif opcion != 'si':
+                print("Opción inválida. Escribe 'si' para continuar o 'no' para salir.")
                 continue
             
             try:
                 # Pedir la longitud al usuario
                 entrada = input("Ingresa la longitud de la contraseña (mínimo 8): ")
+                """Verifica con .isdigit() que la longitud ingresada sea un número entero positivo antes de 
+                convertirla con int(entrada)."""
                 
-                # Verificar que sea un número
                 if not entrada.isdigit():
                     raise ValueError("Debes ingresar un número entero válido.")
                 
                 longitud = int(entrada)
                 
-                # Crear y generar contraseña
+                #Crear y generar contraseña, creando un objeto
                 mi_pwd = Contrasena(longitud)
                 password = mi_pwd.generar()
                 
                 # Validar contraseña
                 mi_pwd.validar()
+                """Si no hay errores, crea Cofre(es_valida=True), suma cofre.puntos a self.puntaje_total y 
+                muestra el resumen de la ronda."""
                 
-                # Abrir cofre positivo si todo salió bien
                 cofre = Cofre(es_valida=True)
                 self.puntaje_total += cofre.puntos
                 
-                print("\n---------------- RESULTADO ----------------")
+                print("\n=========== RESULTADO==============")
                 print(f"Contraseña generada : {password}")
                 print(f"¡Abriste un cofre   : {cofre.tipo}!")
                 print(f"Puntos obtenidos    : +{cofre.puntos}")
                 print(f"Puntaje total       : {self.puntaje_total}")
-                print("-------------------------------------------")
+                print("====================================")
                 
             except (ContrasenaError, ValueError) as error:
                 # Si ocurre un error de longitud o validación, se abre cofre maldito
@@ -148,7 +152,7 @@ class JuegoCazador:
                 print(f"¡Has abierto un cofre Maldito! Perdiste {abs(cofre_maldito.puntos)} puntos.")
                 print(f"Puntaje total actual: {self.puntaje_total}")
 
-# --- Ejecución del Programa ---
+#Ejecución del Programa
 if __name__ == "__main__":
     juego = JuegoCazador()
     juego.iniciar()
